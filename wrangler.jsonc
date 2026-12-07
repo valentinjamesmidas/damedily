@@ -19,21 +19,17 @@
   ],
   "observability": {
     "enabled": true,
-    "logs": { "enabled": true, "head_sampling_rate": 1 },
-    "traces": { "enabled": true, "head_sampling_rate": 1 }
+    "logs": { "enabled": true, "head_sampling_rate": 0.1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
   },
-  // Jen producent. Consumer tu není: v1 scraping nespouští.
-  // Odeslání hlídá SCRAPING_ENABLED v lib/sources/scraping.ts.
-  "queues": {
-    "producers": [
-      {
-        "binding": "SCRAPING_QUEUE",
-        "queue": "damedily-scraping"
-      }
-    ]
-  },
+  // Fronta ve wrangleru není. Účet ji nemá a v1 ji nepotřebuje.
+  // enqueueScrapingJob bez bindingu nic nepošle.
   "vars": {
     "IMAGE_PROXY_PIN_DNS": "0",
-    "SCRAPING_ENABLED": "0"
+    "SCRAPING_ENABLED": "0",
+    // Chybějící SUPPLIER_* v lib/search/config.ts znamená zapnuto.
+    "SUPPLIER_OVOKO": "0",
+    "SUPPLIER_B_PARTS": "0",
+    "SUPPLIER_AUTODOC": "0"
   }
 }

@@ -2,7 +2,7 @@ import { createCloudflareJobQueue, type CloudflareQueueBinding, type JobEnqueueR
 
 /**
  * v1 jede jen vlastní sklad. Fronta se spustí jen při SCRAPING_ENABLED=1, true nebo yes.
- * Chybějící proměnná, 0, false i no odeslání do bindingu nepustí.
+ * Chybějící proměnná, 0, false i no odeslání nepustí. Chybějící binding taky ne: ve wrangleru fronta není.
  */
 export function isScrapingEnabled(env: Record<string, string | undefined> = process.env): boolean {
   const raw = env.SCRAPING_ENABLED?.trim().toLowerCase();
