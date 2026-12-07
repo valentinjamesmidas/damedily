@@ -46,7 +46,7 @@ export class InMemoryJobQueue implements ReleasableJobQueue {
 
 /**
  * Binding Cloudflare Queues, jak ho má Worker (`queue.send`).
- * Balíček Workers ani wrangler tu nejsou; tohle je jen tvar volání.
+ * Do fronty se posílá jen přes `enqueueScrapingJob`, a to jen když je SCRAPING_ENABLED zapnuté.
  */
 export type CloudflareQueueBinding = {
   send(
