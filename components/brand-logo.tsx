@@ -1,7 +1,7 @@
 /**
  * V hlavičce je originál logo-small.png. Plátno je 200×100 a značka v něm sedí
- * na 96×29, proto se prázdný okraj jen ořízne. logo.svg a logo.png jsou tatáž
- * značka na černém plátu.
+ * na 96×29, proto se prázdný okraj jen ořízne. logo.svg a logo.png leží v docs/brand
+ * a jsou tatáž značka na černém plátu.
  */
 export function BrandLogo() {
   return (
