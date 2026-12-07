@@ -1,70 +1,181 @@
 "use client";
 
-import { useState } from "react";
-import { CatalogPanel } from "@/components/home/catalog-panel";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CategoryMap } from "@/components/home/category-map";
 import { DilobotPanel } from "@/components/home/dilobot-panel";
-import { InventorySections } from "@/components/home/inventory-sections";
+import { PairResults } from "@/components/home/pair-results";
 import { PhotoPanel } from "@/components/home/photo-panel";
-import { SearchResults } from "@/components/search/search-results";
-import { MIN_ORDER_CZK } from "@/lib/pricing";
+import { Button } from "@/components/ui/button";
+import { PART_CATEGORIES } from "@/lib/copy";
 import type { PublicStockItem } from "@/lib/inventory/public";
+import type { PreviewResult } from "@/lib/preview/pair";
+import { runPreviewSearch } from "@/lib/preview/search";
 import type { ClientSearchQuery } from "@/lib/search/public-offer";
 
-const tabs = [
-  { id: "dilobot", label: "Dílobot" },
-  { id: "katalog", label: "Katalog" },
-  { id: "foto", label: "Foto" },
-] as const;
+const fieldClass =
+  "mt-1 w-full rounded-2xl border border-line bg-background px-3 py-2 text-base text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
 
-type TabId = (typeof tabs)[number]["id"];
+function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
 
-export function HomeExperience({ items }: { items: PublicStockItem[] }) {
-  const [tab, setTab] = useState<TabId>("dilobot");
-  const [query, setQuery] = useState<ClientSearchQuery | null>(null);
+export function HomeExperience({
+  items,
+  dilobotLive,
+  fixtures,
+  photoSearch,
+}: {
+  items: PublicStockItem[];
+  dilobotLive: boolean;
+  fixtures: boolean;
+  photoSearch: boolean;
+}) {
+  const [category, setCategory] = useState<string | null>(null);
+  const [oem, setOem] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"idle" | "loading" | "done">("idle");
+  const [outcome, setOutcome] = useState<PreviewResult | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestRef = useRef(0);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  async function search(nextCategory: string, nextOem: string) {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const id = ++requestRef.current;
+    setFormError(null);
+    setPhase("loading");
+    setOutcome(null);
+    try {
+      const result = await runPreviewSearch({
+        category: nextCategory,
+        oemNumber: nextOem,
+        fixtures,
+        stock: items,
+        signal: controller.signal,
+      });
+      if (!mounted.current || id !== requestRef.current) return;
+      setOutcome(result);
+      setPhase("done");
+    } catch (error) {
+      if (isAbort(error) || controller.signal.aborted) return;
+      if (!mounted.current || id !== requestRef.current) return;
+      setOutcome({ status: "error", message: "Hledání se přerušilo. Zkuste to znovu." });
+      setPhase("done");
+    }
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!category) {
+      setFormError("Nejdřív vyberte kategorii.");
+      return;
+    }
+    if (!oem.trim()) {
+      setFormError("Zadejte OEM číslo.");
+      return;
+    }
+    void search(category, oem.trim());
+  }
+
+  function onDilobot(query: ClientSearchQuery) {
+    const match = PART_CATEGORIES.find(
+      (item) => item.toLocaleLowerCase("cs-CZ") === (query.category ?? "").trim().toLocaleLowerCase("cs-CZ"),
+    );
+    const oemNumber = query.oemNumber?.trim() ?? "";
+    if (!match || !oemNumber) return;
+    setCategory(match);
+    setOem(oemNumber);
+    void search(match, oemNumber);
+  }
 
   return (
-    <div className="space-y-14">
-      <section className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <div>
-          <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-accent">DámeDíly.cz</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Díly, které projdou našima rukama.
+    <div className="space-y-12">
+      <section id="hledani" aria-labelledby="hledani-nadpis" className="scroll-mt-28 space-y-6">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold text-cta">1 Kategorie, 2 OEM</p>
+          <h1 id="hledani-nadpis" className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-primary sm:text-5xl">
+            Nejdřív kategorie, potom OEM.
           </h1>
-          <p className="mt-4 max-w-xl text-lg leading-7 text-muted">
-            Dílobot je AI asistent. Z běžné řeči, katalogu nebo fotky sestaví poptávku. Co máme skladem, je na
-            provozovně. Externí díl k vám nejede přímo: nejdřív jde na kontrolu, proto 4–5 pracovních dní.
-          </p>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-muted">
-            Minimální objednávka pro spuštění kontroly a expedice se zárukou je {MIN_ORDER_CZK.toLocaleString("cs-CZ")} Kč.
-            Košík doplníme v dalším kroku.
+          <p className="mt-3 text-base leading-7 text-muted">
+            Ukážeme jeden použitý díl a jeden aftermarket. Celý sklad tady nevypsujeme. Vlastní sklad je na provozovně,
+            díl odjinud jede na kontrolu 4–5 pracovních dní.
           </p>
         </div>
-        <div className="rounded-3xl border border-line bg-card p-4 sm:p-6">
-          <div role="tablist" aria-label="Způsob hledání" className="grid grid-cols-3 gap-1 rounded-full bg-background p-1">
-            {tabs.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                id={`tab-${item.id}`}
-                aria-selected={tab === item.id}
-                aria-controls={`panel-${item.id}`}
-                className={`rounded-full px-2 py-2 text-sm font-semibold ${tab === item.id ? "bg-accent text-primary" : "text-muted"}`}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <div className="mt-5" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === "dilobot" ? <DilobotPanel onSearch={setQuery} onOpenCatalog={() => setTab("katalog")} /> : null}
-            {tab === "katalog" ? <CatalogPanel onSearch={setQuery} /> : null}
-            {tab === "foto" ? <PhotoPanel onSearch={setQuery} /> : null}
-          </div>
+        <CategoryMap
+          category={category}
+          onSelect={(value) => {
+            setCategory(value);
+            setFormError(null);
+          }}
+        />
+        <p aria-live="polite" className="text-sm text-muted">
+          {category ? `Vybraná kategorie: ${category}.` : "Kategorie není vybraná."}
+        </p>
+        <form onSubmit={onSubmit} className="space-y-3" aria-describedby={formError ? "oem-chyba" : undefined}>
+          <label className="block text-sm font-semibold text-primary" htmlFor="oem-cislo">
+            OEM číslo
+            <input
+              id="oem-cislo"
+              className={fieldClass}
+              value={oem}
+              maxLength={40}
+              autoComplete="off"
+              spellCheck={false}
+              inputMode="text"
+              aria-invalid={formError ? true : undefined}
+              onChange={(event) => {
+                setOem(event.target.value);
+                setFormError(null);
+              }}
+            />
+          </label>
+          {formError ? (
+            <p id="oem-chyba" role="alert" className="text-sm font-semibold text-primary">
+              {formError}
+            </p>
+          ) : null}
+          <Button type="submit" variant="accent" disabled={phase === "loading"}>
+            {phase === "loading" ? "Hledáme…" : "Hledat díl"}
+          </Button>
+        </form>
+      </section>
+      <PairResults
+        phase={phase}
+        outcome={outcome}
+        category={category}
+        oem={oem.trim()}
+        onRetry={() => {
+          if (category && oem.trim()) void search(category, oem.trim());
+        }}
+      />
+      <section id="dilobot" aria-labelledby="dilobot-nadpis" className="scroll-mt-28 rounded-3xl border border-line bg-card p-4 sm:p-6">
+        <h2 id="dilobot-nadpis" className="font-display text-2xl font-semibold text-primary">
+          Dílobot
+        </h2>
+        <div className="mt-4">
+          <DilobotPanel live={dilobotLive} onSearch={onDilobot} />
         </div>
       </section>
-      {query ? <SearchResults query={query} /> : null}
-      <InventorySections items={items} />
+      {photoSearch ? (
+        <section id="foto" aria-labelledby="foto-nadpis" className="scroll-mt-28 rounded-3xl border border-line bg-card p-4 sm:p-6">
+          <h2 id="foto-nadpis" className="font-display text-2xl font-semibold text-primary">
+            Hledání podle fotky
+          </h2>
+          <div className="mt-4">
+            <PhotoPanel />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
