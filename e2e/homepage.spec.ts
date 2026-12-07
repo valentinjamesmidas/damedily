@@ -5,6 +5,7 @@ import { EMPTY_OEM, ERROR_OEM, FIXTURE_OEM } from "../lib/preview/fixtures";
 mkdirSync("docs/screenshots", { recursive: true });
 
 async function shot(page: Page, name: string) {
+  if (process.env.SHOTS !== "1") return;
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: "nextjs-portal{display:none !important}" });
   await page.screenshot({ path: `docs/screenshots/${name}.png`, fullPage: true });
@@ -83,13 +84,17 @@ test("Dílobot a fotka jsou jen náhled a nic nevolají", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Zpráva Dílobotovi").fill("Potřebuji kotouče");
   await page.getByRole("button", { name: "Odeslat" }).click();
-  await expect(page.getByText("Model není připojený, proto tohle je jen náhled")).toBeVisible();
+  await expect(page.getByText("Dílobot teď není dostupný, vyberte kategorii a zadejte OEM.").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hledání podle fotky" })).toBeVisible();
   await expect(page.getByTestId("foto-pripravujeme")).toContainText("Připravujeme.");
   await page.getByLabel("Fotka dílu nebo štítku").setInputFiles("public/brand/logo-small.png");
   await expect(page.getByTestId("foto-pripravujeme")).toContainText("logo-small.png");
   expect(requests.some((url) => url.includes("/api/dilobot") || url.includes("/api/vision") || url.includes("api.x.ai"))).toBe(false);
-  await page.locator("#dilobot").scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    const header = document.querySelector("header");
+    if (header instanceof HTMLElement) header.style.position = "static";
+    window.scrollTo(0, 0);
+  });
   await shot(page, "mobil-360-dilobot");
 });
 
