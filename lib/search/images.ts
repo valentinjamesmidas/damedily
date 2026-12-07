@@ -233,8 +233,8 @@ export function canPinDns(input?: {
 
 /**
  * Node umí připnout socket na ověřenou IP a nechat Host i SNI na jméně.
- * Modul s node:http(s) a node:dns se načte až tady, a na Workers se do bundlu nedostane.
- * Cloudflare Workers `fetch` připnout neumí. Tam se cizí fotka nestahuje.
+ * Modul s node:http(s) a node:dns se načte až tady. Na Workers se nevolá:
+ * IMAGE_PROXY_PIN_DNS=0 a karta ukáže zástupnou fotku.
  */
 export async function nodePinnedTransport(input: {
   url: URL;
