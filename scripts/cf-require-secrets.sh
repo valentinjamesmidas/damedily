@@ -2,8 +2,13 @@
 # Skončí chybou se jmény chybějících GitHub secrets. Hodnoty nevypisuje.
 set -euo pipefail
 
+if [ "$#" -eq 0 ]; then
+  echo "Zadejte jména secrets jako argumenty." >&2
+  exit 1
+fi
+
 missing=()
-for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY XAI_API_KEY; do
+for name in "$@"; do
   value="${!name-}"
   if [ -z "${value//[[:space:]]/}" ]; then
     missing+=("$name")
