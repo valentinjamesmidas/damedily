@@ -77,7 +77,7 @@ Veřejná nabídka z `lib/white-label.ts` má u cizího zdroje prodejní cenu z 
 
 Veřejná nabídka je pořád jen `PublicOffer`. Cizí cena se přepočte denním kurzem ČNB (`https://api.cnb.cz/cnbapi/exrates/daily`) a při jeho výpadku kurzem ECB. Prodejní cena cizí nabídky jde přes `sellingPrice` (pásma marže podle nákupní ceny, nahoru na desetikoruny, na hraně pásma neklesne). Vlastní sklad bere cenu, která je uložená u položky. Fotka z cizí adresy je ve výstupu jen jako `/api/media/…`. Proxy ji stáhne s `redirect: manual`, u každého skoku (nejvýš tři) pustí jen `http`/`https` na portu 80 nebo 443 a před požadavkem ověří všechny A i AAAA adresy. Soukromé a vyhrazené rozsahy, jiný typ než JPEG, PNG, WebP, AVIF nebo GIF a tělo nad 5&nbsp;MiB odmítne. Připojení jde na už ověřenou IP. Na Cloudflare Workers se socket takhle připnout nedá, proto tam proxy fotku nestáhne a karta v hledání ukáže `/placeholder-dil.svg`. Relativní fotka vlastního skladu zůstane. Mřížka skladu na úvodu bere veřejnou adresu Storage v prohlížeči a proxy nepoužívá. Bajty úspěšné fotky se nemění a při blokaci zdroje se požadavek neopakuje.
 
-Každý zdroj má vypínač `SUPPLIER_*`. Vypnutý zdroj se nevolá. Zapnutý zdroj, který narazí na captchu, přihlášení nebo HTTP 401/403/429, vrátí prázdný seznam a důvod zůstane v serverovém logu. Dotaz zakázaný `robots.txt` se neposílá. Mezi požadavky na stejnou doménu je mezera `SEARCH_MIN_INTERVAL_MS` (výchozí 8&nbsp;s) a odpověď se na `SEARCH_CACHE_TTL_MS` (výchozí 6&nbsp;h) drží v paměti procesu.
+Každý zdroj má vypínač `SUPPLIER_*`. Vypnutý zdroj se nevolá. Chybějící proměnná zdroj nechá zapnutý, proto má Worker `SUPPLIER_OVOKO`, `SUPPLIER_B_PARTS` a `SUPPLIER_AUTODOC` na `0`. Zapnutý zdroj, který narazí na captchu, přihlášení nebo HTTP 401/403/429, vrátí prázdný seznam a důvod zůstane v serverovém logu. Dotaz zakázaný `robots.txt` se neposílá. Mezi požadavky na stejnou doménu je mezera `SEARCH_MIN_INTERVAL_MS` (výchozí 8&nbsp;s) a odpověď se na `SEARCH_CACHE_TTL_MS` (výchozí 6&nbsp;h) drží v paměti procesu.
 
 Grok řadí jen dvě alternativy na pozadí. Když xAI neodpoví, pořadí určí pravidla: shoda OEM a nižší prodejní cena, přednost má druhý použitý OEM kus a pak nová druhovýroba. Překlad cizího inzerátu jde přes překladač z kroku 2 a úspěšný výsledek se nepočítá znovu. Bez klíče nebo při chybě modelu zůstane text, který už parser ze stránky měl, a stav se nedomýšlí.
 
@@ -93,7 +93,7 @@ Unit testy konektory mockují. Živý dotaz na zdroje do `npm test` nepatří.
 
 `normalizeOem` dá velká písmena a odebere mezery, tečky a pomlčky. Jiné znaky nechá. Do tabulky `oem_cache` jdou jen klíče z A–Z a číslic, nejvýš 80 znaků (migrace `005_oem_cache.sql`). Řádek drží `payload` jsonb a platí `fetched_at + ttl`. Čte a zapisuje ho jen `service_role`. Anon a zákazník nemají grant ani politiku.
 
-Fronta je `JobQueue`. Testy mají paměťovou implementaci. `createCloudflareJobQueue` pošle JSON do bindingu `SCRAPING_QUEUE`. Úloha je idempotentní podle `(oem, source)`: worker při čerstvé cache nebo platném lease zdroj znovu nevolá. Lease drží `try_lease_oem_cache` a po chybě ho pustí `release_lease_oem_cache`. Vypnutý zdroj se jako prázdný ceník neukládá. `enqueueScrapingJob` frontu vůbec neosloví, dokud `SCRAPING_ENABLED` není `1`, `true` nebo `yes`. Ve `wrangler.jsonc` je `0` a consumer chybí, takže v1 scraping nespouští a jede jen vlastní sklad.
+Fronta je `JobQueue`. Testy mají paměťovou implementaci. `createCloudflareJobQueue` umí poslat JSON do bindingu, ale ve `wrangler.jsonc` binding není: fronta `damedily-scraping` na účtu neexistuje a v1 ji nepotřebuje. `enqueueScrapingJob` bez bindingu nic nepošle a nespadne. Stejně tak, dokud `SCRAPING_ENABLED` není `1`, `true` nebo `yes`. Úloha je idempotentní podle `(oem, source)`: worker při čerstvé cache nebo platném lease zdroj znovu nevolá. Lease drží `try_lease_oem_cache` a po chybě, i když `health()` hodí, ho pustí `release_lease_oem_cache`. Vypnutý zdroj se jako prázdný ceník neukládá.
 
 `SOURCE_<ID>` je vypínač (`SOURCE_ALLEGRO`). `0`, `false` nebo `no` zdroj vypne, chybějící proměnná ho nechá zapnutý. Bez `ALLEGRO_CLIENT_ID` a `ALLEGRO_CLIENT_SECRET` se Allegro vypne a nespadne. `SOURCE_BLOCK_THRESHOLD` je počet odpovědí 403 nebo captcha, po kterém se zdroj vypne a důvod se zapíše do logu. Výchozí je 3, tedy třetí taková odpověď. `OEM_CACHE_TTL_MS` je platnost cache v milisekundách, výchozí 6 hodin.
 
@@ -123,33 +123,40 @@ Anon na základní tabulky nemá `GRANT`. Zákazník a admin sdílejí roli `aut
 
 ## Nasazení na Cloudflare
 
-Aplikace běží na Cloudflare Workers přes OpenNext (`@opennextjs/cloudflare`) a Wrangler. Vercel v projektu není. `npm run dev` pořád pouští Next na Node. `npm run preview` sestaví Worker a pustí ho lokálně ve workerd (`opennextjs-cloudflare preview`). Na Cloudflare nic nenahrává. `npm run deploy` sestaví a nasadí produkci. Z počítače ho nespouštějte, dokud nejsou v GitHubu secrets a ruční workflow.
+Aplikace běží na Cloudflare Workers přes OpenNext (`@opennextjs/cloudflare`) a Wrangler. Vercel v projektu není. `npm run dev` pořád pouští Next na Node. `npm run preview` sestaví Worker a pustí ho lokálně ve workerd (`opennextjs-cloudflare preview`). Na Cloudflare nic nenahrává. `npm run deploy` sestaví a nasadí produkci. Z počítače ho nespouštějte.
 
-Ve `wrangler.jsonc` jsou veřejné proměnné `IMAGE_PROXY_PIN_DNS=0` a `SCRAPING_ENABLED=0`. Nejsou to secrets. Datum kompatibility je 2026-12-07, `nodejs_compat` je zapnutý (u toho data ho runtime bere i sám) a statické soubory jdou z `.open-next/assets`. Fronta `damedily-scraping` má jen producent binding `SCRAPING_QUEUE`.
+Ve `wrangler.jsonc` jsou veřejné proměnné, ne secrets: `IMAGE_PROXY_PIN_DNS=0`, `SCRAPING_ENABLED=0`, `SUPPLIER_OVOKO=0`, `SUPPLIER_B_PARTS=0` a `SUPPLIER_AUTODOC=0`. V `lib/search/config.ts` chybějící `SUPPLIER_*` znamená zapnuto, proto jsou ty tři ve vars explicitně vypnuté. Jinak by `/api/search/stream` v produkci scrapoval. Vlastní sklad zůstává zapnutý. Fronta ve wrangleru není. Datum kompatibility je 2026-12-07, `nodejs_compat` je zapnutý (u toho data ho runtime bere i sám) a statické soubory jdou z `.open-next/assets`. Logy a traces mají vzorkování 0,1.
+
+Produkce zatím běží na `*.workers.dev`. Vlastní doména není.
+
+### Token Cloudflare
+
+`CLOUDFLARE_API_TOKEN` vytvořte ze šablony **Edit Cloudflare Workers**. V Account Resources nechte jen tento účet, ne všechny účty. Token i `CLOUDFLARE_ACCOUNT_ID` používá Wrangler a do Workeru se nekopírují.
 
 ### Secrets
 
-Do gitu nepatří žádná hodnota. V GitHubu (Settings → Secrets and variables → Actions → Secrets) mají být jen tahle jména:
+Hodnoty do gitu nepatří. Aplikační secrets patří do GitHub environment `production` (Settings → Environments → production). Čte je jen workflow Produkce, a jen když běží z větve `main`. Náhled ten environment nemá, takže nedostane `SUPABASE_SERVICE_ROLE_KEY`. Proměnná `CF_PREVIEW_ENABLED` zůstává vypnutá.
 
 | Secret | K čemu |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Wrangler. Do Workeru se nekopíruje. |
 | `CLOUDFLARE_ACCOUNT_ID` | Wrangler. Do Workeru se nekopíruje. |
-| `SUPABASE_URL` | Worker secret. Při náhledu a produkci se z něj složí i `NEXT_PUBLIC_SUPABASE_URL` pro prohlížeč. |
-| `SUPABASE_ANON_KEY` | Worker secret. Stejně vznikne `NEXT_PUBLIC_SUPABASE_ANON_KEY`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret, jen server. |
+| `SUPABASE_URL` | Worker secret přes `--secrets-file`. Z něj se při buildu složí `NEXT_PUBLIC_SUPABASE_URL`. |
+| `SUPABASE_ANON_KEY` | Jen build. Vznikne z něj `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Do Workeru se nenahrává. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret, jen server, jen produkce. |
 | `XAI_API_KEY` | Worker secret, jen server. |
+| `SUPABASE_JWT_SECRET` | Volitelný. Bez něj se hledání zapíše jako anonymní relace. |
 
-Do Workeru je ukládá `wrangler secret bulk` (produkce) nebo `wrangler versions secret bulk` (náhled, bez přepnutí produkčního provozu). Když secret chybí, job vypíše `Chybí GitHub secret:` a jeho jméno a skončí. Potichu nepokračuje.
+Když povinný secret v jobu chybí, vypíše `Chybí GitHub secret:` a jeho jméno a skončí.
 
-Hodnoty sem nepište. Repozitářovou proměnnou `CF_PREVIEW_ENABLED` tenhle krok nenastavuje.
+Než shop pojede, nasaďte migrace do hostovaného Supabase (`supabase db push` nebo SQL z `supabase/migrations`) a ručně nastavte prvního admina (`update profiles set role = 'admin'`). V repozitáři žádné heslo není.
 
 ### Náhled z pull requestu
 
-Job Náhled na Cloudflare se spustí jen když je repozitářová proměnná `CF_PREVIEW_ENABLED` rovna `1`. Výchozí stav je vypnuto. Token Cloudflare je nejspíš propadlý. Až do Actions vložíte platný `CLOUDFLARE_API_TOKEN` (a zbylé secrets z tabulky), zapněte náhled ručně: Settings → Secrets and variables → Actions → Variables → proměnná `CF_PREVIEW_ENABLED` s hodnotou `1`. Bez platného tokenu ji nezapínejte, job by spadl na přihlášení.
+Job Náhled na Cloudflare se spustí jen když je repozitářová proměnná `CF_PREVIEW_ENABLED` rovna `1` a pull request je ze stejného repozitáře. Výchozí stav je vypnuto a tady se nezapíná. Token je nejspíš propadlý. Až vložíte platný token ze šablony výše, proměnnou nastavte ručně na `1`. Bez platného tokenu ji nezapínejte.
 
-Zapnutý job pustí `wrangler versions upload`, secrets nahraje přes `wrangler versions secret bulk` a adresu verze napíše do komentáře pull requestu. Adresa je veřejná. Není to produkce. Sahá na bindingy Workeru, včetně fronty, jakmile na účtu jsou.
+`wrangler versions upload` na workeru, který ještě neexistuje, nefunguje. První nasazení proto musí jít přes workflow Produkce. Náhled pak jen nahraje verzi a adresu napíše do komentáře. Adresa je veřejná. Není to produkce a service role klíč na ní není.
 
 ### Produkce
 
-Produkce nejde z pull requestu ani z push do větve. Spouští se jen ručně: Actions → Produkce → Run workflow. Job má GitHub environment `production`. Sestaví Worker, pustí `opennextjs-cloudflare deploy` a secrets nahraje přes `wrangler secret bulk`. Environment může chtít schválení, pokud ho v GitHubu zapnete.
+Produkce nejde z pull requestu ani z jiné větve než `main`. Spouští se jen ručně: Actions → Produkce → Run workflow, a jen z `main`. Job má GitHub environment `production` a concurrency skupinu `production` (rozjetý běh se neruší). Sestaví Worker bez tokenu Cloudflare v prostředí buildu a nasadí ho přes `opennextjs-cloudflare deploy -- --secrets-file` s JSON souborem `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` a `XAI_API_KEY`. Environment může chtít schválení, pokud ho v GitHubu zapnete.
