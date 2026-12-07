@@ -78,6 +78,33 @@ describe("runOemJob", () => {
     expect(releases).toEqual(["1K0615301:allegro", "1K0615301:allegro"]);
   });
 
+  it("uvolní lease, když health() hodí až po searchByOem", async () => {
+    let calls = 0;
+    const releases: string[] = [];
+    const cache = new MemoryOemCache();
+    const original = cache.releaseLease.bind(cache);
+    cache.releaseLease = async (oem, sourceId) => {
+      releases.push(`${oem}:${sourceId}`);
+      await original(oem, sourceId);
+    };
+    const allegro: PartSource = {
+      id: "allegro",
+      async health() {
+        calls += 1;
+        if (calls === 1) return { ok: true, detail: "zapnuto" };
+        throw new Error("health po hledání");
+      },
+      async searchByOem() {
+        return { ok: true as const, offers: [offer] };
+      },
+    };
+    const deps = { sources: [allegro], cache, ttlMs: 3_600_000, now };
+    await expect(runOemJob({ oem: "1K0615301", source: "allegro" }, deps)).rejects.toThrow("health po hledání");
+    expect(calls).toBe(2);
+    expect(releases).toEqual(["1K0615301:allegro"]);
+    expect(await deps.cache.read("1K0615301", "allegro", now())).toBeNull();
+  });
+
   it("po blokaci uprostřed hledání cache nezapíše", async () => {
     let enabled = true;
     const allegro: PartSource = {
