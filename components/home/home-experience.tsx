@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CategoryMap } from "@/components/home/category-map";
-import { DilobotPanel } from "@/components/home/dilobot-panel";
+import { DILOBOT_SPEC_MISSING, DilobotPanel } from "@/components/home/dilobot-panel";
 import { PairResults } from "@/components/home/pair-results";
 import { PhotoPanel } from "@/components/home/photo-panel";
 import { Button } from "@/components/ui/button";
@@ -87,18 +87,19 @@ export function HomeExperience({
     void search(category, oem.trim());
   }
 
-  function onDilobot(query: ClientSearchQuery) {
+  function onDilobot(query: ClientSearchQuery): boolean {
     const match = PART_CATEGORIES.find(
       (item) => item.toLocaleLowerCase("cs-CZ") === (query.category ?? "").trim().toLocaleLowerCase("cs-CZ"),
     );
     const oemNumber = query.oemNumber?.trim() ?? "";
     if (!match || !oemNumber) {
-      setFormError("Dílobot nepředal kategorii a OEM číslo. Vyberte je ve formuláři.");
-      return;
+      setFormError(DILOBOT_SPEC_MISSING);
+      return false;
     }
     setCategory(match);
     setOem(oemNumber);
     void search(match, oemNumber);
+    return true;
   }
 
   return (

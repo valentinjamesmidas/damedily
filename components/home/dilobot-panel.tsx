@@ -8,6 +8,8 @@ type Turn = { role: "user" | "assistant"; content: string };
 
 export const DILOBOT_UNAVAILABLE = "Dílobot teď není dostupný, vyberte kategorii a zadejte OEM.";
 
+export const DILOBOT_SPEC_MISSING = "Dílobot nepředal kategorii a OEM číslo. Vyberte je ve formuláři.";
+
 const LIVE_WELCOME =
   "Dílobot je AI asistent DámeDíly.cz. Ptá se jen na to, co k dílu chybí, a když to jde, spustí hledání.";
 
@@ -27,7 +29,7 @@ export function DilobotPanel({
   onSearch,
 }: {
   live: boolean;
-  onSearch: (query: ClientSearchQuery) => void;
+  onSearch: (query: ClientSearchQuery) => void | boolean;
 }) {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -110,13 +112,16 @@ export function DilobotPanel({
             specification?: { vehicle?: string | null; part?: string | null; oemNumber?: string | null } | null;
           };
           if (body.readyForSearch) {
-            onSearch({
+            const accepted = onSearch({
               oemNumber: body.specification?.oemNumber ?? null,
               vehicle: body.specification?.vehicle ?? null,
               category: body.specification?.part ?? null,
               rawQuery: text,
               queryType: "chat",
             });
+            if (accepted === false) {
+              setTurns((current) => [...current, { role: "assistant", content: DILOBOT_SPEC_MISSING }]);
+            }
           }
         } else {
           setNotice("Odpověď je výše. Specifikaci se nepodařilo ověřit, zadejte kategorii a OEM číslo ručně.");

@@ -49,13 +49,13 @@ async function readSse(response: Response, signal?: AbortSignal): Promise<unknow
 }
 
 /**
- * Dvojice pro náhled. S flagem fixture nevolá síť.
+ * Dvojice pro náhled. S flagem fixture nevolá síť, v produkci flag neplatí.
  * Bez flagu spojí vlastní sklad nahraný na stránce a existující stream hledání.
  */
 export async function runPreviewSearch(input: PreviewSearchInput): Promise<PreviewResult> {
   const category = input.category.trim();
   const oemNumber = input.oemNumber.trim();
-  if (input.fixtures) return fixtureResult(category, oemNumber);
+  if (input.fixtures && process.env.NODE_ENV !== "production") return fixtureResult(category, oemNumber);
   if (input.signal?.aborted) throw new DOMException("Přerušeno", "AbortError");
 
   const stock = matchingStock(input.stock, category, oemNumber);

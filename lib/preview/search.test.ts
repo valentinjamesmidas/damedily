@@ -96,6 +96,21 @@ describe("hledání náhledu", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("v produkci fixture přepínač ignoruje a hledá přes síť", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const fetchImpl = vi.fn(async () => jsonResponse(sse([{ type: "status", status: "completed" }])));
+    const result = await runPreviewSearch({
+      category: FIXTURE_CATEGORY,
+      oemNumber: FIXTURE_OEM,
+      fixtures: true,
+      stock: [],
+      fetchImpl,
+    });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(result).toEqual({ status: "empty" });
+    vi.unstubAllEnvs();
+  });
+
   it("bez fixture spojí vlastní sklad a stream a jiný díl nevybere", async () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(

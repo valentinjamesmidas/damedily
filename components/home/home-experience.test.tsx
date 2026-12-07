@@ -5,7 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeExperience } from "@/components/home/home-experience";
-import { DILOBOT_UNAVAILABLE } from "@/components/home/dilobot-panel";
+import { DILOBOT_SPEC_MISSING, DILOBOT_UNAVAILABLE } from "@/components/home/dilobot-panel";
 import { EMPTY_OEM, ERROR_OEM, FIXTURE_OEM } from "@/lib/preview/fixtures";
 import type { PublicStockItem } from "@/lib/inventory/public";
 
@@ -83,6 +83,33 @@ describe("náhled úvodu", () => {
     expect(screen.getByTestId("foto-pripravujeme").textContent).toContain("Připravujeme.");
     expect(screen.getByTestId("foto-pripravujeme").textContent).toContain("stitek.png");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("když Dílobot nepředá OEM, hláška je ve formuláři i v chatu", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/dilobot/turn")) {
+        return new Response(JSON.stringify({ readyForSearch: true, specification: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: {"type":"text","text":"Potřebuji upřesnit."}\n\n'));
+          controller.close();
+        },
+      });
+      return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<HomeExperience items={[]} dilobotLive fixtures={false} photoSearch={false} />);
+    await user.type(screen.getByLabelText("Zpráva Dílobotovi"), "Kotouče");
+    await user.click(screen.getByRole("button", { name: "Odeslat" }));
+    const hits = await screen.findAllByText(DILOBOT_SPEC_MISSING);
+    expect(hits.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("alert").textContent).toBe(DILOBOT_SPEC_MISSING);
   });
 
   it("bez flagu fotku neukáže", () => {
