@@ -17,7 +17,7 @@ export function AdminAccess({
         <p className="mt-3 text-sm leading-6 text-muted">
           Administrace je jen pro roli admin. Zákaznický účet sklad, nákupní cenu ani interní tag nevidí.
         </p>
-        <Link href="/" className="mt-5 inline-block text-sm font-semibold text-accent">
+        <Link href="/" className="mt-5 inline-block rounded-sm text-sm font-semibold text-cta underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
           Zpět na úvod
         </Link>
       </section>
@@ -28,7 +28,7 @@ export function AdminAccess({
     <section className="max-w-xl rounded-3xl border border-line bg-card p-6">
       <h1 className="font-display text-3xl font-semibold">Přihlaste se</h1>
       <p className="mt-3 text-sm leading-6 text-muted">Bez přihlášení administrátora sem nesmíte.</p>
-      <Link href="/admin/prihlaseni" className="mt-5 inline-block text-sm font-semibold text-accent">
+      <Link href="/admin/prihlaseni" className="mt-5 inline-block rounded-sm text-sm font-semibold text-cta underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
         Přihlášení do administrace
       </Link>
     </section>

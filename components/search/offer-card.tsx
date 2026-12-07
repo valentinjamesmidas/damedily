@@ -20,21 +20,21 @@ export type OfferCardModel = {
 export function OfferCard({ item }: { item: OfferCardModel }) {
   const [imageUrl, setImageUrl] = useState(item.imageUrl || PLACEHOLDER_IMAGE);
   return (
-    <article data-testid="offer-card" className="flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card">
+    <article data-testid="offer-card" className="flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-card">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl}
-        alt=""
+        alt={item.title}
         className="h-40 w-full bg-primary object-cover"
         onError={() => setImageUrl(PLACEHOLDER_IMAGE)}
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
         {item.badge ? (
-          <p className="w-fit rounded-full bg-accent px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+          <p className="w-fit rounded-full bg-cta px-3 py-1 text-xs font-semibold uppercase tracking-wide text-cta-foreground">
             {item.badge}
           </p>
         ) : null}
-        <h3 className="font-display text-xl font-semibold leading-tight">{item.title}</h3>
+        <h3 className="font-display break-words text-xl font-semibold leading-tight">{item.title}</h3>
         <p className="text-sm font-semibold">
           {item.conditionLabel}
           {item.originLabel ? ` · ${item.originLabel}` : ""}
@@ -43,7 +43,7 @@ export function OfferCard({ item }: { item: OfferCardModel }) {
         {item.oemNumber ? (
           <p className="text-sm">
             <span className="text-muted">OEM </span>
-            <span className="font-semibold">{item.oemNumber}</span>
+            <span className="font-semibold break-all">{item.oemNumber}</span>
           </p>
         ) : null}
         <p className="font-display text-2xl font-semibold">{formatCzk(item.priceCzk)}</p>

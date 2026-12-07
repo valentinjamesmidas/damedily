@@ -67,7 +67,7 @@ export function InventoryManager({ items, loadError }: { items: AdminItem[]; loa
   return (
     <div className="space-y-8">
       <div>
-        <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-accent">Jen role admin</p>
+        <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-cta">Jen role admin</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">Sklad</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
           Nákupní cena je vidět jen tady. Na webu pro zákazníky není.
@@ -89,7 +89,7 @@ export function InventoryManager({ items, loadError }: { items: AdminItem[]; loa
               type="button"
               aria-pressed={placement === item.value}
               onClick={() => setPlacement(item.value)}
-              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${placement === item.value ? "bg-accent text-primary" : "bg-card text-primary ring-1 ring-line"}`}
+              className={`rounded-full px-3 py-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${placement === item.value ? "bg-cta text-cta-foreground" : "bg-card text-primary ring-1 ring-line"}`}
             >
               {item.label}
             </button>

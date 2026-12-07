@@ -83,7 +83,7 @@ export function InventorySections({ items }: { items: PublicStockItem[] }) {
     <div className="space-y-12">
       <section id="akcni" className="scroll-mt-6 space-y-4">
         <h2 className="font-display text-3xl font-semibold">Akční nabídka</h2>
-        <p className="w-fit rounded-full bg-accent px-3 py-1 text-xs font-semibold tracking-wide text-primary">
+        <p className="w-fit rounded-full bg-cta px-3 py-1 text-xs font-semibold tracking-wide text-cta-foreground">
           AKČNÍ NABÍDKA – IHNED K ODBĚRU
         </p>
         <StockGrid items={action} badge="AKČNÍ NABÍDKA – IHNED K ODBĚRU" />

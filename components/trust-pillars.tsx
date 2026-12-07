@@ -30,7 +30,7 @@ export function TrustPillars() {
   const reduce = useReducedMotion();
 
   return (
-    <section aria-label="Pilíře důvěry" className="border-t border-white/10">
+    <section aria-label="Pilíře důvěry" className="border-b border-line bg-surface text-primary">
       <ul className="mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
         {pillars.map((pillar, index) => (
           <motion.li
@@ -38,12 +38,12 @@ export function TrustPillars() {
             initial={reduce ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: reduce ? 0 : index * 0.05 }}
-            className="flex gap-3 rounded-2xl bg-white/5 px-3 py-3"
+            className="flex min-w-0 gap-3 rounded-2xl bg-background px-3 py-3"
           >
-            <pillar.icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
-            <span>
+            <pillar.icon className="mt-0.5 h-5 w-5 shrink-0 text-cta" aria-hidden />
+            <span className="min-w-0">
               <span className="block font-display text-sm font-semibold">{pillar.title}</span>
-              <span className="mt-1 block text-sm leading-5 text-white/75">{pillar.text}</span>
+              <span className="mt-1 block text-sm leading-5 text-muted">{pillar.text}</span>
             </span>
           </motion.li>
         ))}
