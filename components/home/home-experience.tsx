@@ -92,7 +92,10 @@ export function HomeExperience({
       (item) => item.toLocaleLowerCase("cs-CZ") === (query.category ?? "").trim().toLocaleLowerCase("cs-CZ"),
     );
     const oemNumber = query.oemNumber?.trim() ?? "";
-    if (!match || !oemNumber) return;
+    if (!match || !oemNumber) {
+      setFormError("Dílobot nepředal kategorii a OEM číslo. Vyberte je ve formuláři.");
+      return;
+    }
     setCategory(match);
     setOem(oemNumber);
     void search(match, oemNumber);
