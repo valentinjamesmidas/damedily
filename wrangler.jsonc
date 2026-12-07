@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "damedily",
+  "main": ".open-next/worker.js",
+  // Dnešní datum. Od 2026-08-04 runtime nodejs_compat zapíná sám.
+  // Příznak tu zůstává, protože ho vyžaduje zadání a šablona OpenNext.
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "preview_urls": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "damedily"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  // Jen producent. Consumer tu není: v1 scraping nespouští.
+  // Odeslání hlídá SCRAPING_ENABLED v lib/sources/scraping.ts.
+  "queues": {
+    "producers": [
+      {
+        "binding": "SCRAPING_QUEUE",
+        "queue": "damedily-scraping"
+      }
+    ]
+  },
+  "vars": {
+    "IMAGE_PROXY_PIN_DNS": "0",
+    "SCRAPING_ENABLED": "0"
+  }
+}
