@@ -2,7 +2,7 @@
 
 E-shop DámeDíly.cz. Prodává jen DámeDíly s.r.o. Krok 1 je kostra Next.js a schéma Supabase. Od v1.1 je minimum 2&nbsp;000&nbsp;Kč součet zboží včetně DPH, bez dopravy a služeb, a nákupní cena, původ skladu, zdroj nákupu ani reference dodavatele se nevracejí anonymovi ani zákazníkovi. Krok 2 přidává serverového klienta xAI, prompty Dílobota, maskování dodavatelů a interní endpoint `/api/dilobot`. Krok 3 přidává progresivní hledání `/api/search/stream`. Krok 4 je hlavní stránka a administrace skladu.
 
-Zadání produktu je v [docs/MASTERPROMPT.md](docs/MASTERPROMPT.md). Dodatek Právní mantinely má přednost, včetně změny bodu 4 o scrapingu. Rozsah kostry je v [docs/zadani/krok-1.md](docs/zadani/krok-1.md).
+Zadání produktu je v [docs/MASTERPROMPT.md](docs/MASTERPROMPT.md). Dodatek Právní mantinely má přednost, včetně změny bodu 4 o scrapingu. Rozsah kostry je v [docs/zadani/krok-1.md](docs/zadani/krok-1.md). Krok 7 je náhled úvodu: kategorie, OEM číslo a dvě karty (použitý díl a aftermarket). Celý sklad se na úvodu nevypisuje.
 
 Platby a košík tu záměrně nejsou. Obchodní podmínky, reklamace a odstoupení jsou zástupné stránky s poznámkou, že text doplní právník.
 
@@ -52,7 +52,7 @@ npm run test:rls-api
 ```
 
 - `npm test` jsou unit testy a komponentové testy (Vitest, Testing Library). xAI i dodavatele mockují. Síť ani databázi nepotřebují.
-- `npm run test:e2e` je Playwright. Sám si zvedne `next dev` a ověří úvod, přepínání tabů a to, že `/admin` bez přihlášení skončí na přihlášení. Supabase k tomu nepotřebuje.
+- `npm run test:e2e` je Playwright. Sám si zvedne `next dev` s `NEXT_PUBLIC_UI_FIXTURES=1` a `NEXT_PUBLIC_PHOTO_SEARCH=1` a bez klíčů xAI a Supabase. Ověří flow kategorie → OEM → dvě karty, prázdný stav, chybu a to, že `/admin` bez přihlášení skončí na přihlášení.
 - `npm run test:live` je volitelný smoke test proti `https://api.x.ai/v1/chat/completions`. Bez `XAI_API_KEY` se přeskočí a skončí úspěchem. V CI ho pouští samostatný job, jen když je v repozitáři secret `XAI_API_KEY`.
 - `supabase test db` pouští pgTAP v `supabase/tests` proti lokálnímu Postgresu.
 - `npm run test:rls-api` volá Auth a PostgREST. Bez běžícího Supabase spadne, neskipuje se.
@@ -89,9 +89,9 @@ Ověření 11.&nbsp;11.&nbsp;2026: Autodoc, Ovoko/RRR i veřejná stránka B-Par
 
 ## Úvod a administrace
 
-Úvod má tři taby. Dílobot streamuje `/api/dilobot`. Katalog bere značky, modely a motorizace z `data/vehicles.json`, ne z vymyšleného API výrobce. Foto přijme JPEG nebo PNG, zavolá vision a při chybě nechá ruční OEM. Výsledky jdou z `/api/search/stream`: první nabídka hned, další se připíšou s textem „Právě jsme pro vás ověřili další alternativu…“. Karta ukazuje český název, použitý nebo nový, stav, OEM, prodejní cenu, dodací lhůtu z veřejné nabídky a pečeť ruční kontroly. Nákupní cena, zdroj a AI skóre v ní nejsou.
+Úvod je náhled schváleného flow: mapa kategorií, pole OEM a výsledek se dvěma kartami (jeden použitý díl a jeden aftermarket). Stavy jsou načítání, prázdno a chyba. Celý sklad, akční nabídka ani stálá nabídka se na úvodu nevypisují. Bez `NEXT_PUBLIC_UI_FIXTURES=1` se výsledek skládá z `/api/search/stream` a z `public_inventory` nahraného na stránce, ale pořád jen jako ta dvojice. S flagem se síť nevolá a pro kategorii Brzdy a OEM `1K0615301AA` se ukáže fixture. OEM `000000` je prázdný stav, `CHYBA` je chyba. Bez klíčů Supabase sklad vrátí prázdný seznam a stránka nespadne.
 
-Akční nabídka, stálá nabídka a pneu pro dodávky čtou `public_inventory`. Prázdný sklad má vlastní hlášku. Pneu filtruje šířku, profil, průměr R15C/R16C/R17C a období. Vlastní sklad na kartě říká, že je na provozovně. U externí nabídky zůstává lhůta 4–5 pracovních dní.
+Dílobot je plný chat. Když chybí `XAI_API_KEY`, je to jen náhled a `/api/dilobot` se nevolá. Když klíč je, streamuje jako dřív a hledání spustí jen tehdy, když model vrátí kategorii z mapy a OEM. Hledání podle fotky je schované, dokud není `NEXT_PUBLIC_PHOTO_SEARCH=1`. Pak je vidět vstup, stav je „připravujeme“ a `/api/vision` se nevolá. Karta dál ukazuje český název, použitý nebo nový, stav, OEM, prodejní cenu, dodací lhůtu a pečeť ruční kontroly. Nákupní cena, zdroj a AI skóre v ní nejsou.
 
 `/admin` hlídá middleware i server. Nepřihlášený skončí na `/admin/prihlaseni` (heslo nebo odkaz, bez zakládání účtu). Zákazník vidí `/admin/pristup` a sklad se nenačte. Administrátor mění položky bez projektového tagu. Prodejní cena se předvyplní z `sellingPrice` a jde přepsat. Umístění je jedno ze tří, protože sloupec `placement_type` je jeden. Fotky se nahrávají do Storage pod session administrátora, takže zápis drží RLS.
 
