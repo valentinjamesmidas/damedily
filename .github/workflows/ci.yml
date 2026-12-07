@@ -166,5 +166,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `Náhled Workers: ${url}\n\nAdresa je veřejná verze nahraného Workeru. Není to produkce a nemá produkční service role klíč.`,
+              body: `Náhled Workers: ${url}\n\nVeřejná verze workeru damedily. Po produkčním nasazení dědí jeho secrets včetně service role a sahá na ostrou databázi. Náhled se nezapíná, dokud nebude oddělený worker.`,
             });

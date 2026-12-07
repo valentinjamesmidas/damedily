@@ -129,13 +129,9 @@ Ve `wrangler.jsonc` jsou veřejné proměnné, ne secrets: `IMAGE_PROXY_PIN_DNS=
 
 Produkce zatím běží na `*.workers.dev`. Vlastní doména není.
 
-### Token Cloudflare
-
-`CLOUDFLARE_API_TOKEN` vytvořte ze šablony **Edit Cloudflare Workers**. V Account Resources nechte jen tento účet, ne všechny účty. Token i `CLOUDFLARE_ACCOUNT_ID` používá Wrangler a do Workeru se nekopírují.
-
 ### Secrets
 
-Hodnoty do gitu nepatří. Aplikační secrets patří do GitHub environment `production` (Settings → Environments → production). Čte je jen workflow Produkce, a jen když běží z větve `main`. Náhled ten environment nemá, takže nedostane `SUPABASE_SERVICE_ROLE_KEY`. Proměnná `CF_PREVIEW_ENABLED` zůstává vypnutá.
+Hodnoty do gitu nepatří. Všech šest patří do GitHub environment `production`. Schvalovatel je Tomáš, povolená větev jen `main`. Token se vystaví na [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens) ze šablony **Edit Cloudflare Workers**. V Account Resources nechte jen tento účet, ne všechny účty.
 
 | Secret | K čemu |
 | --- | --- |
@@ -143,9 +139,10 @@ Hodnoty do gitu nepatří. Aplikační secrets patří do GitHub environment `pr
 | `CLOUDFLARE_ACCOUNT_ID` | Wrangler. Do Workeru se nekopíruje. |
 | `SUPABASE_URL` | Worker secret přes `--secrets-file`. Z něj se při buildu složí `NEXT_PUBLIC_SUPABASE_URL`. |
 | `SUPABASE_ANON_KEY` | Jen build. Vznikne z něj `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Do Workeru se nenahrává. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret, jen server, jen produkce. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker secret, jen server. |
 | `XAI_API_KEY` | Worker secret, jen server. |
-| `SUPABASE_JWT_SECRET` | Volitelný. Bez něj se hledání zapíše jako anonymní relace. |
+
+`SUPABASE_JWT_SECRET` je volitelný a do té šestice nepatří. Bez něj se hledání zapíše jako anonymní relace.
 
 Když povinný secret v jobu chybí, vypíše `Chybí GitHub secret:` a jeho jméno a skončí.
 
@@ -153,10 +150,8 @@ Než shop pojede, nasaďte migrace do hostovaného Supabase (`supabase db push` 
 
 ### Náhled z pull requestu
 
-Job Náhled na Cloudflare se spustí jen když je repozitářová proměnná `CF_PREVIEW_ENABLED` rovna `1` a pull request je ze stejného repozitáře. Výchozí stav je vypnuto a tady se nezapíná. Token je nejspíš propadlý. Až vložíte platný token ze šablony výše, proměnnou nastavte ručně na `1`. Bez platného tokenu ji nezapínejte.
-
-`wrangler versions upload` na workeru, který ještě neexistuje, nefunguje. První nasazení proto musí jít přes workflow Produkce. Náhled pak jen nahraje verzi a adresu napíše do komentáře. Adresa je veřejná. Není to produkce a service role klíč na ní není.
+Náhled se nezapíná, dokud nebude oddělený worker. Po prvním nasazení by `wrangler versions upload` na workeru `damedily` zdědil produkční secrets včetně service role. Veřejná adresa z pull requestu by pak sahala na ostrou databázi. Oddělený worker s vlastní databází schvaluje Tomáš později. Job v CI za `CF_PREVIEW_ENABLED` zůstává. Proměnnou nezapínejte.
 
 ### Produkce
 
-Produkce nejde z pull requestu ani z jiné větve než `main`. Spouští se jen ručně: Actions → Produkce → Run workflow, a jen z `main`. Job má GitHub environment `production` a concurrency skupinu `production` (rozjetý běh se neruší). Sestaví Worker bez tokenu Cloudflare v prostředí buildu a nasadí ho přes `opennextjs-cloudflare deploy -- --secrets-file` s JSON souborem `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` a `XAI_API_KEY`. Environment může chtít schválení, pokud ho v GitHubu zapnete.
+Produkce nejde z pull requestu. Spouští se jen ručně: Actions → Produkce → Run workflow z `main`. Spuštění z jiné větve skončí chybou `Produkce jde nasadit jen z main`. Job má GitHub environment `production` (schvaluje Tomáš) a concurrency skupinu `production` (rozjetý běh se neruší). Sestaví Worker bez tokenu Cloudflare v prostředí buildu a nasadí ho přes `opennextjs-cloudflare deploy -- --secrets-file` s JSON souborem `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` a `XAI_API_KEY`. Environment může chtít schválení, pokud ho v GitHubu zapnete.
