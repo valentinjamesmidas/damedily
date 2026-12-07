@@ -7,8 +7,20 @@ permissions:
   contents: read
 
 jobs:
+  guard:
+    name: Kontrola větve
+    runs-on: ubuntu-latest
+    steps:
+      - name: Produkce jen z main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Produkce jde nasadit jen z main"
+            exit 1
+          fi
+
   deploy:
     name: Nasazení na produkci
+    needs: guard
     if: github.ref == 'refs/heads/main'
     concurrency:
       group: production
@@ -46,5 +58,6 @@ jobs:
         run: |
           set -euo pipefail
           secrets_file="$RUNNER_TEMP/worker-secrets.json"
+          trap 'rm -f "${secrets_file:-}"' EXIT
           node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_URL:process.env.SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:process.env.SUPABASE_SERVICE_ROLE_KEY,XAI_API_KEY:process.env.XAI_API_KEY}))' > "$secrets_file"
           npx opennextjs-cloudflare deploy -- --secrets-file "$secrets_file"
