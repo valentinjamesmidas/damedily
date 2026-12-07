@@ -24,7 +24,7 @@ export function OfferCard({ item }: { item: OfferCardModel }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl}
-        alt={item.title}
+        alt={imageUrl === PLACEHOLDER_IMAGE ? "" : item.title}
         className="h-40 w-full bg-primary object-cover"
         onError={() => setImageUrl(PLACEHOLDER_IMAGE)}
       />

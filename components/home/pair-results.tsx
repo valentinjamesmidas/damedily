@@ -18,12 +18,12 @@ export function PairResults({
   onRetry: () => void;
 }) {
   return (
-    <section id="vysledek" aria-labelledby="vysledek-nadpis" aria-live="polite" aria-busy={phase === "loading"} className="scroll-mt-28 space-y-4">
+    <section id="vysledek" aria-labelledby="vysledek-nadpis" aria-busy={phase === "loading"} className="scroll-mt-28 space-y-4">
       <h2 id="vysledek-nadpis" className="font-display text-2xl font-semibold text-primary">
         {heading(phase, outcome, category, oem)}
       </h2>
       {phase === "idle" ? (
-        <p className="max-w-2xl text-sm leading-6 text-muted">
+        <p aria-live="polite" className="max-w-2xl text-sm leading-6 text-muted">
           Po výběru kategorie a OEM se tady objeví jeden použitý díl a jeden aftermarket. Celý sklad sem nevypisujeme.
         </p>
       ) : null}
@@ -37,13 +37,15 @@ export function PairResults({
         </div>
       ) : null}
       {phase === "done" && outcome?.status === "empty" ? (
-        <p data-testid="stav-prazdno" className="rounded-3xl border border-dashed border-line bg-card px-5 py-6 text-sm leading-6 text-muted">
+        <p data-testid="stav-prazdno" aria-live="polite" className="rounded-3xl border border-dashed border-line bg-card px-5 py-6 text-sm leading-6 text-muted">
           Pro kategorii {category} a OEM {oem} teď nemáme použitý díl ani aftermarket. Další kusy sem nedáváme.
         </p>
       ) : null}
       {phase === "done" && outcome?.status === "pair" ? (
         <div className="space-y-3">
-          <p className="max-w-2xl text-sm leading-6 text-muted">Jeden použitý díl a jeden aftermarket. Další kusy sem nedáváme.</p>
+          <p aria-live="polite" className="max-w-2xl text-sm leading-6 text-muted">
+            Jeden použitý díl a jeden aftermarket. Další kusy sem nedáváme.
+          </p>
           <div className="grid gap-4 md:grid-cols-2">
             <PartSlot testId="karta-pouzity" label="Použitý díl" part={outcome.used} empty="Použitý díl pro tohle OEM teď nemáme." />
             <PartSlot
@@ -69,7 +71,7 @@ function heading(phase: Phase, outcome: PreviewResult | null, category: string |
 
 function Loading() {
   return (
-    <div data-testid="stav-nacitani" role="status" className="grid gap-4 md:grid-cols-2">
+    <div data-testid="stav-nacitani" aria-live="polite" className="grid gap-4 md:grid-cols-2">
       <p className="text-sm font-semibold text-primary md:col-span-2">Hledáme použitý díl a aftermarket.</p>
       <div className="h-64 rounded-3xl border border-line bg-surface" aria-hidden />
       <div className="h-64 rounded-3xl border border-line bg-surface" aria-hidden />

@@ -2,6 +2,7 @@
 
 import { FileCheck, RotateCcw, ShieldCheck, Wrench, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 const pillars: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -26,12 +27,10 @@ const pillars: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ];
 
-export function TrustPillars() {
+export function TrustPillars({ embedded = false }: { embedded?: boolean }) {
   const reduce = useReducedMotion();
-
-  return (
-    <section aria-label="Pilíře důvěry" className="border-b border-line bg-surface text-primary">
-      <ul className="mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+  const list = (
+      <ul className={cn("mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4", embedded && "pt-3")}>
         {pillars.map((pillar, index) => (
           <motion.li
             key={pillar.title}
@@ -48,6 +47,13 @@ export function TrustPillars() {
           </motion.li>
         ))}
       </ul>
+  );
+
+  if (embedded) return list;
+
+  return (
+    <section aria-label="Pilíře důvěry" className="border-b border-line bg-surface text-primary">
+      {list}
     </section>
   );
 }

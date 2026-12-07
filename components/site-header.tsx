@@ -55,7 +55,15 @@ export function SiteHeader() {
           </nav>
         ) : null}
       </header>
-      <TrustPillars />
+      <details className="border-b border-line bg-surface text-primary md:hidden">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+          Pilíře důvěry
+        </summary>
+        <TrustPillars embedded />
+      </details>
+      <div className="hidden md:block">
+        <TrustPillars />
+      </div>
     </>
   );
 }
