@@ -4,7 +4,6 @@ import { readOfferEvent, readStreamError, takeSseEvents } from "@/lib/search/pub
 import { fixtureResult } from "@/lib/preview/fixtures";
 import { offerToPreviewPart, resultFromParts, stockToPreviewPart, type PreviewResult } from "@/lib/preview/pair";
 
-export const PREVIEW_SEARCH_FAILED = "Hledání se nepodařilo dokončit.";
 export const PREVIEW_SEARCH_INTERRUPTED = "Hledání se přerušilo. Zkuste to znovu.";
 export const PREVIEW_SEARCH_UNAVAILABLE = "Hledání teď nejde spustit.";
 
@@ -93,9 +92,9 @@ export async function runPreviewSearch(input: PreviewSearchInput): Promise<Previ
   const offers = [];
   for (const event of events) {
     const failure = readStreamError(event);
-    if (failure) return { status: "error", message: failure || PREVIEW_SEARCH_FAILED };
+    if (failure) return { status: "error", message: failure };
     const offer = readOfferEvent(event);
-    if (offer) offers.push(offerToPreviewPart(offer.offer, offers.length));
+    if (offer) offers.push(offerToPreviewPart(offer.offer, offers.length, false));
   }
   return resultFromParts([...stock, ...offers]);
 }

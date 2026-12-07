@@ -98,7 +98,7 @@ export function stockToPreviewPart(item: PublicStockItem): PreviewPart | null {
   };
 }
 
-export function offerToPreviewPart(offer: PublicOffer, index: number): PreviewPart {
+export function offerToPreviewPart(offer: PublicOffer, index: number, fromStock: boolean): PreviewPart {
   return {
     id: `nabidka-${index}-${compactOem(offer.oemNumber)}-${offer.condition}-${offer.originKind}`,
     title: offer.titleCs,
@@ -111,6 +111,6 @@ export function offerToPreviewPart(offer: PublicOffer, index: number): PreviewPa
     priceCzk: offer.sellingPriceCzk,
     deliveryLeadTime: offer.deliveryLeadTime,
     imageUrl: offer.images.find((image) => image.startsWith("/") && !image.startsWith("//")) ?? null,
-    fromStock: offer.deliveryLeadTime === OWN_STOCK_AVAILABILITY,
+    fromStock,
   };
 }
