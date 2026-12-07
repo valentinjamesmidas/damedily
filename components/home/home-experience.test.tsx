@@ -5,7 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeExperience } from "@/components/home/home-experience";
-import { DILOBOT_PLACEHOLDER_REPLY } from "@/components/home/dilobot-panel";
+import { DILOBOT_UNAVAILABLE } from "@/components/home/dilobot-panel";
 import { EMPTY_OEM, ERROR_OEM, FIXTURE_OEM } from "@/lib/preview/fixtures";
 import type { PublicStockItem } from "@/lib/inventory/public";
 
@@ -77,7 +77,7 @@ describe("náhled úvodu", () => {
     const fetchMock = renderHome(true);
     expect(screen.getByRole("heading", { name: "Hledání podle fotky" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Přední brzdové kotouče" }));
-    expect(await screen.findByText(DILOBOT_PLACEHOLDER_REPLY)).toBeTruthy();
+    expect(await screen.findAllByText(DILOBOT_UNAVAILABLE)).not.toHaveLength(0);
     const file = new File([new Uint8Array([1, 2, 3])], "stitek.png", { type: "image/png" });
     await user.upload(screen.getByLabelText("Fotka dílu nebo štítku"), file);
     expect(screen.getByTestId("foto-pripravujeme").textContent).toContain("Připravujeme.");

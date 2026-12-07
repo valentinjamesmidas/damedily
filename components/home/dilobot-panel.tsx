@@ -6,11 +6,7 @@ import type { ClientSearchQuery } from "@/lib/search/public-offer";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
-export const DILOBOT_PLACEHOLDER_WELCOME =
-  "Dílobot je AI asistent DámeDíly.cz. Pomůže upřesnit díl běžnou řečí. V tomhle náhledu model není připojený a nic mu neposílám.";
-
-export const DILOBOT_PLACEHOLDER_REPLY =
-  "Model není připojený, proto tohle je jen náhled a hledání jsem nespustil. Vyberte kategorii a zadejte OEM číslo ve formuláři výše.";
+export const DILOBOT_UNAVAILABLE = "Dílobot teď není dostupný, vyberte kategorii a zadejte OEM.";
 
 const LIVE_WELCOME =
   "Dílobot je AI asistent DámeDíly.cz. Ptá se jen na to, co k dílu chybí, a když to jde, spustí hledání.";
@@ -20,6 +16,12 @@ const SUGGESTIONS = ["Přední brzdové kotouče", "Potřebuji olejový filtr", 
 const fieldClass =
   "min-w-0 flex-1 rounded-2xl border border-line bg-background px-3 py-2 text-base text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
 
+function historyForApi(turns: readonly Turn[]): Turn[] {
+  const sliced = turns.slice(-12);
+  const firstUser = sliced.findIndex((turn) => turn.role === "user");
+  return firstUser === -1 ? [] : sliced.slice(firstUser);
+}
+
 export function DilobotPanel({
   live,
   onSearch,
@@ -28,22 +30,23 @@ export function DilobotPanel({
   onSearch: (query: ClientSearchQuery) => void;
 }) {
   const [draft, setDraft] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([{ role: "assistant", content: live ? LIVE_WELCOME : DILOBOT_PLACEHOLDER_WELCOME }]);
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const welcome = live ? LIVE_WELCOME : DILOBOT_UNAVAILABLE;
 
   async function sendText(content: string) {
     const text = content.trim();
     if (!text || pending) return;
     if (!live) {
-      setTurns((current) => [...current, { role: "user", content: text }, { role: "assistant", content: DILOBOT_PLACEHOLDER_REPLY }]);
+      setTurns((current) => [...current, { role: "user", content: text }, { role: "assistant", content: DILOBOT_UNAVAILABLE }]);
       setDraft("");
       setNotice(null);
       return;
     }
 
-    const history = [...turns, { role: "user" as const, content: text }].slice(-12);
-    setTurns(history);
+    const history = historyForApi([...turns, { role: "user", content: text }]);
+    setTurns((current) => [...current, { role: "user", content: text }]);
     setDraft("");
     setPending(true);
     setNotice(null);
@@ -54,7 +57,7 @@ export function DilobotPanel({
         body: JSON.stringify({ messages: history }),
       });
       if (response.status === 503) {
-        setNotice("Dílobot teď není dostupný. Vyberte kategorii a zadejte OEM číslo ve formuláři výše.");
+        setNotice(DILOBOT_UNAVAILABLE);
         setPending(false);
         return;
       }
@@ -133,11 +136,7 @@ export function DilobotPanel({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-6 text-muted">
-        {live
-          ? "Dílobot je AI asistent. Když model odpoví, hledání spustí jen s kategorií a OEM číslem."
-          : "Náhled chatu. Klíč k modelu tu není, proto se xAI nevolá."}
-      </p>
+      <p className="rounded-2xl bg-surface px-3 py-2 text-sm leading-6 text-primary">{welcome}</p>
       <ol className="max-h-80 space-y-2 overflow-y-auto" aria-live="polite" aria-label="Konverzace s Dílobotem">
         {turns.map((turn, index) => (
           <li
