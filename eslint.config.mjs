@@ -15,6 +15,8 @@ const eslintConfig = [
       "supabase/.branches/**",
       "supabase/.temp/**",
       "next-env.d.ts",
+      ".open-next/**",
+      ".wrangler/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),

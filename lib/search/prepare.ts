@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { ListingNormalization } from "@/lib/ai-schemas";
 import { TtlCache } from "@/lib/search/cache";
 import { convertToCzk, type RateTable } from "@/lib/search/currency";
-import { ImageLinkStore } from "@/lib/search/images";
+import { canPinDns, ImageLinkStore } from "@/lib/search/images";
 import type { PreparedOffer } from "@/lib/search/rank";
 import type { SupplierListing } from "@/lib/search/types";
 import { normalizeListing } from "@/lib/dilobot";
@@ -47,6 +47,27 @@ function conditionLabel(condition: "pouzity" | "novy"): string {
   return condition === "pouzity" ? "Použitý" : "Nový";
 }
 
+const PLACEHOLDER_CARD_IMAGE = "/placeholder-dil.svg";
+
+/**
+ * Na Workers DNS pinning nejde. Cizí https fotka se nepublikuje jako /api/media
+ * a karta ukáže /placeholder-dil.svg. Relativní cesta skladu zůstane.
+ */
+export function listingImagePaths(imageUrls: readonly string[], store: ImageLinkStore): string[] {
+  const local = imageUrls.filter((url) => url.startsWith("/") && !url.startsWith("//") && !url.includes("://"));
+  if (!canPinDns()) {
+    if (local.length > 0) return local;
+    return imageUrls.some((url) => url.startsWith("https://")) ? [PLACEHOLDER_CARD_IMAGE] : [];
+  }
+  return [
+    ...local,
+    ...imageUrls
+      .filter((url) => url.startsWith("https://"))
+      .map((url) => store.publish(url))
+      .filter((url): url is string => Boolean(url)),
+  ];
+}
+
 /**
  * Přeloží, převede cenu a postaví veřejnou nabídku.
  * Když chybí stav, kurz nebo z textu po vyčištění nic nezbyde, položku zahodí.
@@ -82,13 +103,7 @@ export async function prepareListings(input: {
       listing.conditionDetail?.trim() || translated?.conditionDetail?.trim() || conditionLabel(condition);
     const originKind = listing.originKind ?? translated?.originKind ?? null;
     const oemNumber = listing.oemNumber ?? translated?.oemNumber ?? null;
-    const images = [
-      ...listing.imageUrls.filter((url) => url.startsWith("/")),
-      ...listing.imageUrls
-        .filter((url) => url.startsWith("https://"))
-        .map((url) => input.images.publish(url))
-        .filter((url): url is string => Boolean(url)),
-    ];
+    const images = listingImagePaths(listing.imageUrls, input.images);
 
     try {
       const offer = toPublicOffer({

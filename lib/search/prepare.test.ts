@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { TtlCache } from "@/lib/search/cache";
-import { createListingTranslator } from "@/lib/search/prepare";
+import { ImageLinkStore } from "@/lib/search/images";
+import { createListingTranslator, prepareListings } from "@/lib/search/prepare";
 import type { SupplierListing } from "@/lib/search/types";
 import type { XaiClient } from "@/lib/xai-grok";
 
@@ -58,5 +59,42 @@ describe("překlad inzerátu", () => {
     expect(await translate(listing)).toBeNull();
     expect(await translate(listing)).toBeNull();
     expect(calls).toBe(2);
+  });
+});
+
+describe("fotky nabídky na Workers", () => {
+  it("bez připnutí DNS dá kartě /placeholder-dil.svg a cizí adresu nepublikuje", async () => {
+    const previous = process.env.IMAGE_PROXY_PIN_DNS;
+    process.env.IMAGE_PROXY_PIN_DNS = "0";
+    try {
+      let published = 0;
+      const images = new ImageLinkStore();
+      const original = images.publish.bind(images);
+      images.publish = (url) => {
+        published += 1;
+        return original(url);
+      };
+      const prepared = await prepareListings({
+        listings: [{ ...listing, currency: "CZK", price: 2100, imageUrls: ["https://cdn.example/a.jpg"] }],
+        rates: null,
+        translate: async () => null,
+        images,
+      });
+      expect(prepared).toHaveLength(1);
+      expect(prepared[0]?.offer.images).toEqual(["/placeholder-dil.svg"]);
+      expect(published).toBe(0);
+
+      const local = await prepareListings({
+        listings: [{ ...listing, currency: "CZK", price: 2100, imageUrls: ["/sklad/a.jpg", "https://cdn.example/a.jpg"] }],
+        rates: null,
+        translate: async () => null,
+        images,
+      });
+      expect(local[0]?.offer.images).toEqual(["/sklad/a.jpg"]);
+      expect(published).toBe(0);
+    } finally {
+      if (previous === undefined) delete process.env.IMAGE_PROXY_PIN_DNS;
+      else process.env.IMAGE_PROXY_PIN_DNS = previous;
+    }
   });
 });

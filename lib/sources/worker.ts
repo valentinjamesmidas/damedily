@@ -1,6 +1,6 @@
 import type { OemCache } from "@/lib/sources/cache";
 import { canonicalizeJob, type OemJob, type ReleasableJobQueue } from "@/lib/sources/queue";
-import type { PartSource, SourceSearchFailure } from "@/lib/sources/types";
+import type { PartSource, SourceHealth, SourceSearchFailure } from "@/lib/sources/types";
 
 export type OemJobResult =
   | "cached"
@@ -63,7 +63,13 @@ export async function runOemJob(job: OemJob, deps: OemWorkerDeps): Promise<OemJo
     return "unknown-source";
   }
 
-  const before = await source.health();
+  let before: SourceHealth;
+  try {
+    before = await source.health();
+  } catch (error) {
+    await deps.cache.releaseLease(canonical.oem, canonical.source);
+    throw error;
+  }
   if (!before.ok) {
     await deps.cache.releaseLease(canonical.oem, canonical.source);
     return "disabled";
@@ -84,7 +90,13 @@ export async function runOemJob(job: OemJob, deps: OemWorkerDeps): Promise<OemJo
     return failureOf(result, attempt);
   }
 
-  const after = await source.health();
+  let after: SourceHealth;
+  try {
+    after = await source.health();
+  } catch (error) {
+    await deps.cache.releaseLease(canonical.oem, canonical.source);
+    throw error;
+  }
   if (!after.ok) {
     await deps.cache.releaseLease(canonical.oem, canonical.source);
     return "disabled";

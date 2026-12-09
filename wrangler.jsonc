@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "damedily",
+  "main": ".open-next/worker.js",
+  // Dnešní datum. Od 2026-08-04 runtime nodejs_compat zapíná sám.
+  // Příznak tu zůstává, protože ho vyžaduje zadání a šablona OpenNext.
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "preview_urls": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "damedily"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 0.1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  },
+  // Fronta ve wrangleru není. Účet ji nemá a v1 ji nepotřebuje.
+  // enqueueScrapingJob bez bindingu nic nepošle.
+  "vars": {
+    "IMAGE_PROXY_PIN_DNS": "0",
+    "SCRAPING_ENABLED": "0",
+    // Chybějící SUPPLIER_* v lib/search/config.ts znamená zapnuto.
+    "SUPPLIER_OVOKO": "0",
+    "SUPPLIER_B_PARTS": "0",
+    "SUPPLIER_AUTODOC": "0"
+  }
+}

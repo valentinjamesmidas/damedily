@@ -1,7 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { lookup } from "node:dns/promises";
-import http from "node:http";
-import https from "node:https";
 
 type StoredImage = { url: string; exp: number };
 
@@ -142,11 +139,6 @@ export function isPublicImageUrl(value: string): boolean {
   return Boolean(host) && !isLocalName(host) && !isBlockedAddress(host);
 }
 
-async function lookupAll(hostname: string): Promise<readonly string[]> {
-  const records = await lookup(hostname, { all: true, verbatim: true });
-  return records.map((record) => record.address);
-}
-
 async function approvedImageUrl(
   value: string,
   resolveDns: DnsLookup,
@@ -241,61 +233,19 @@ export function canPinDns(input?: {
 
 /**
  * Node umí připnout socket na ověřenou IP a nechat Host i SNI na jméně.
- * Cloudflare Workers `fetch` to neumí. Tam se cizí fotka nestahuje a vrací se zástupný obrázek.
+ * Modul s node:http(s) a node:dns se načte až tady. Na Workers se nevolá:
+ * IMAGE_PROXY_PIN_DNS=0 a karta ukáže zástupnou fotku.
  */
-export function nodePinnedTransport(input: {
+export async function nodePinnedTransport(input: {
   url: URL;
   pinnedAddress: string;
   family: number;
   headers: Record<string, string>;
   signal: AbortSignal;
 }): Promise<Response> {
-  if (!canPinDns()) return Promise.resolve(placeholderImageResponse());
-  const lib = input.url.protocol === "https:" ? https : http;
-  return new Promise((resolve) => {
-    const req = lib.request(
-      {
-        protocol: input.url.protocol,
-        hostname: input.url.hostname,
-        port: input.url.port === "" ? undefined : Number(input.url.port),
-        path: `${input.url.pathname}${input.url.search}`,
-        method: "GET",
-        headers: input.headers,
-        servername: input.url.hostname,
-        lookup: lookupPinned(input.pinnedAddress, input.family),
-        signal: input.signal,
-      },
-      (res) => {
-        const chunks: Buffer[] = [];
-        let total = 0;
-        let rejected = false;
-        res.on("data", (chunk: Buffer) => {
-          total += chunk.length;
-          if (total > MAX_IMAGE_BYTES) {
-            rejected = true;
-            req.destroy();
-            resolve(new Response(null, { status: 502 }));
-            return;
-          }
-          chunks.push(chunk);
-        });
-        res.on("end", () => {
-          if (rejected) return;
-          const body = Buffer.concat(chunks);
-          const headers = new Headers();
-          for (const [key, value] of Object.entries(res.headers)) {
-            if (typeof value === "string") headers.set(key, value);
-            else if (Array.isArray(value) && value.length > 0) headers.set(key, value.join(", "));
-          }
-          const bytes = new ArrayBuffer(body.byteLength);
-          new Uint8Array(bytes).set(body);
-          resolve(new Response(bytes, { status: res.statusCode ?? 502, headers }));
-        });
-      },
-    );
-    req.on("error", () => resolve(new Response(null, { status: 502 })));
-    req.end();
-  });
+  if (!canPinDns()) return placeholderImageResponse();
+  const node = await import("@/lib/search/images-node");
+  return node.nodePinnedTransport(input);
 }
 
 async function readLimited(response: Response, maxBytes: number): Promise<Uint8Array | null> {
@@ -382,17 +332,21 @@ export async function proxyImage(
   token: string,
   store: ImageLinkStore,
   fetchImpl?: typeof fetch,
-  resolveDns: DnsLookup = lookupAll,
-  transport: ImageTransport = nodePinnedTransport,
+  resolveDns?: DnsLookup,
+  transport?: ImageTransport,
 ): Promise<Response> {
   const initial = store.resolve(token);
   if (!initial) return new Response(null, { status: 404 });
   if (!canPinDns()) return placeholderImageResponse();
+  const node = resolveDns && transport ? null : await import("@/lib/search/images-node");
+  const dns = resolveDns ?? node?.lookupAll;
+  const carry = transport ?? node?.nodePinnedTransport;
+  if (!dns || !carry) return new Response(null, { status: 502 });
   const headers = { "User-Agent": MEDIA_USER_AGENT, Accept: "image/avif,image/webp,image/jpeg,image/png,image/gif" };
 
   let current = initial;
   for (let hop = 1; hop <= MAX_IMAGE_HOPS; hop += 1) {
-    const target = await approvedImageUrl(current, resolveDns);
+    const target = await approvedImageUrl(current, dns);
     if (!target) return new Response(null, { status: 502 });
 
     let upstream: Response;
@@ -400,7 +354,7 @@ export async function proxyImage(
       const signal = AbortSignal.timeout(8_000);
       upstream = fetchImpl
         ? await fetchImpl(target.url, { redirect: "manual", headers, signal })
-        : await transport({ ...target, headers, signal });
+        : await carry({ ...target, headers, signal });
     } catch {
       return new Response(null, { status: 502 });
     }
