@@ -54,7 +54,7 @@ export function LoginForm({ configured, nextPath }: { configured: boolean; nextP
 
   return (
     <div className="max-w-md">
-      <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-accent">Administrace</p>
+      <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-cta">Administrace</p>
       <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight">Přihlášení do administrace</h1>
       <p className="mt-3 text-sm leading-6 text-muted">
         E-mail a heslo, nebo jednorázový odkaz. Nový účet se tady nezakládá a role admin se sama nepřiřadí.

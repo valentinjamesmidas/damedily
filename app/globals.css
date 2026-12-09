@@ -1,20 +1,57 @@
 @import "tailwindcss";
 
+/*
+  Značka z loga: „Dáme“ #1f2d3d, „Díly“ #ff5a0a, pozadí #ffffff.
+  Poměry WCAG 2.1 (relativní jas, bílá #ffffff):
+  #1f2d3d na #ffffff = 13.99:1 (běžný text AAA)
+  #ff5a0a na #ffffff = 3.13:1 (běžný text nesplní AA 4.5:1, UI a velké od 3:1 ano)
+  #ffffff na #ff5a0a = 3.13:1 (text tlačítka nesplní AA)
+  #1f2d3d na #ff5a0a = 4.48:1 (tmavý text na značkové oranžové těsně pod AA)
+  #ffffff na #c2410c = 5.18:1 (CTA, AA)
+  #c2410c na #ffffff = 5.18:1 (důrazový text, AA)
+  #ffffff na #9a3412 = 7.31:1 (CTA hover, AA)
+  #526272 na #ffffff = 6.27:1 (sekundární text, AA)
+  Oranžová #ff5a0a je jen akcent (pruh, focus), ne barva běžného textu ani CTA.
+*/
+
+:root {
+  --background: #ffffff;
+  --foreground: #1f2d3d;
+  --primary: #1f2d3d;
+  --primary-foreground: #ffffff;
+  --primary-hover: #152230;
+  --accent: #ff5a0a;
+  --accent-foreground: #ffffff;
+  --cta: #c2410c;
+  --cta-foreground: #ffffff;
+  --cta-hover: #9a3412;
+  --muted: #526272;
+  --line: #e2e8f0;
+  --card: #ffffff;
+  --surface: #f4f6f8;
+}
+
 @theme inline {
-  --color-background: #f8fafc;
-  --color-primary: #1e293b;
-  --color-primary-hover: #0f172a;
-  --color-accent: #ff5a1f;
-  --color-accent-hover: #e64e18;
-  --color-card: #ffffff;
-  --color-muted: #64748b;
-  --color-line: #e2e8f0;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-cta-hover: var(--cta-hover);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
   --font-sans: var(--font-source), "Source Sans 3", ui-sans-serif, sans-serif;
   --font-display: var(--font-barlow), Barlow, ui-sans-serif, sans-serif;
 }
 
 body {
-  background: var(--color-background);
-  color: var(--color-primary);
+  background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-sans);
 }

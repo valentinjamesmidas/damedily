@@ -6,18 +6,49 @@ import type { ClientSearchQuery } from "@/lib/search/public-offer";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
-export function DilobotPanel({ onSearch, onOpenCatalog }: { onSearch: (query: ClientSearchQuery) => void; onOpenCatalog: () => void }) {
+export const DILOBOT_UNAVAILABLE = "Dílobot teď není dostupný, vyberte kategorii a zadejte OEM.";
+
+export const DILOBOT_SPEC_MISSING = "Dílobot nepředal kategorii a OEM číslo. Vyberte je ve formuláři.";
+
+const LIVE_WELCOME =
+  "Dílobot je AI asistent DámeDíly.cz. Ptá se jen na to, co k dílu chybí, a když to jde, spustí hledání.";
+
+const SUGGESTIONS = ["Přední brzdové kotouče", "Potřebuji olejový filtr", "Kde najdu OEM číslo?"];
+
+const fieldClass =
+  "min-w-0 flex-1 rounded-2xl border border-line bg-background px-3 py-2 text-base text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
+
+function historyForApi(turns: readonly Turn[]): Turn[] {
+  const sliced = turns.slice(-12);
+  const firstUser = sliced.findIndex((turn) => turn.role === "user");
+  return firstUser === -1 ? [] : sliced.slice(firstUser);
+}
+
+export function DilobotPanel({
+  live,
+  onSearch,
+}: {
+  live: boolean;
+  onSearch: (query: ClientSearchQuery) => void | boolean;
+}) {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const welcome = live ? LIVE_WELCOME : DILOBOT_UNAVAILABLE;
 
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content || pending) return;
-    const history = [...turns, { role: "user" as const, content }].slice(-12);
-    setTurns(history);
+  async function sendText(content: string) {
+    const text = content.trim();
+    if (!text || pending) return;
+    if (!live) {
+      setTurns((current) => [...current, { role: "user", content: text }, { role: "assistant", content: DILOBOT_UNAVAILABLE }]);
+      setDraft("");
+      setNotice(null);
+      return;
+    }
+
+    const history = historyForApi([...turns, { role: "user", content: text }]);
+    setTurns((current) => [...current, { role: "user", content: text }]);
     setDraft("");
     setPending(true);
     setNotice(null);
@@ -28,12 +59,12 @@ export function DilobotPanel({ onSearch, onOpenCatalog }: { onSearch: (query: Cl
         body: JSON.stringify({ messages: history }),
       });
       if (response.status === 503) {
-        setNotice("Dílobot teď není dostupný. Můžete pokračovat v katalogu nebo zadat OEM.");
+        setNotice(DILOBOT_UNAVAILABLE);
         setPending(false);
         return;
       }
       if (!response.ok || !response.body) {
-        setNotice("Dílobot teď neodpověděl. Můžete pokračovat v katalogu nebo zadat OEM.");
+        setNotice("Dílobot teď neodpověděl. Vyberte kategorii a zadejte OEM číslo ve formuláři výše.");
         setPending(false);
         return;
       }
@@ -64,7 +95,7 @@ export function DilobotPanel({ onSearch, onOpenCatalog }: { onSearch: (query: Cl
           }
           if (event.type === "error") {
             failed = true;
-            setNotice(event.message || "Dílobot teď neodpověděl. Můžete pokračovat v katalogu nebo zadat OEM.");
+            setNotice(event.message || "Dílobot teď neodpověděl. Vyberte kategorii a zadejte OEM číslo ve formuláři výše.");
           }
         }
       }
@@ -81,44 +112,60 @@ export function DilobotPanel({ onSearch, onOpenCatalog }: { onSearch: (query: Cl
             specification?: { vehicle?: string | null; part?: string | null; oemNumber?: string | null } | null;
           };
           if (body.readyForSearch) {
-            onSearch({
+            const accepted = onSearch({
               oemNumber: body.specification?.oemNumber ?? null,
               vehicle: body.specification?.vehicle ?? null,
               category: body.specification?.part ?? null,
-              rawQuery: content,
+              rawQuery: text,
               queryType: "chat",
             });
+            if (accepted === false) {
+              setTurns((current) => [...current, { role: "assistant", content: DILOBOT_SPEC_MISSING }]);
+            }
           }
         } else {
-          setNotice("Odpověď je výše. Specifikaci se nepodařilo ověřit, zkuste katalog nebo OEM.");
+          setNotice("Odpověď je výše. Specifikaci se nepodařilo ověřit, zadejte kategorii a OEM číslo ručně.");
         }
       }
     } catch {
-      setNotice("Dílobot teď neodpověděl. Můžete pokračovat v katalogu nebo zadat OEM.");
+      setNotice("Dílobot teď neodpověděl. Vyberte kategorii a zadejte OEM číslo ve formuláři výše.");
     } finally {
       setPending(false);
     }
   }
 
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    void sendText(draft);
+  }
+
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-6 text-muted">
-        Dílobot je AI asistent DámeDíly.cz. Ptá se jen na to, co k dílu chybí, a když to jde, spustí hledání.
-      </p>
-      <ol className="max-h-64 space-y-2 overflow-y-auto" aria-live="polite">
+      <p className="rounded-2xl bg-surface px-3 py-2 text-sm leading-6 text-primary">{welcome}</p>
+      <ol className="max-h-80 space-y-2 overflow-y-auto" aria-live="polite" aria-label="Konverzace s Dílobotem">
         {turns.map((turn, index) => (
-          <li key={`${turn.role}-${index}`} className={`rounded-2xl px-3 py-2 text-sm leading-6 ${turn.role === "user" ? "bg-primary text-white" : "bg-background"}`}>
+          <li
+            key={`${turn.role}-${index}`}
+            className={`rounded-2xl px-3 py-2 text-sm leading-6 ${turn.role === "user" ? "bg-primary text-primary-foreground" : "bg-surface text-primary"}`}
+          >
             {turn.content}
           </li>
         ))}
       </ol>
-      <form onSubmit={send} className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Návrhy zpráv">
+        {SUGGESTIONS.map((suggestion) => (
+          <Button key={suggestion} type="button" variant="outline" size="sm" disabled={pending} onClick={() => void sendText(suggestion)}>
+            {suggestion}
+          </Button>
+        ))}
+      </div>
+      <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
         <label className="sr-only" htmlFor="dilobot-zprava">
           Zpráva Dílobotovi
         </label>
         <input
           id="dilobot-zprava"
-          className="min-w-0 flex-1 rounded-2xl border border-line bg-background px-3 py-2 text-sm"
+          className={fieldClass}
           value={draft}
           placeholder="Třeba přední kotouče na Octavii 2016"
           onChange={(event) => setDraft(event.target.value)}
@@ -127,14 +174,7 @@ export function DilobotPanel({ onSearch, onOpenCatalog }: { onSearch: (query: Cl
           {pending ? "Píše…" : "Odeslat"}
         </Button>
       </form>
-      {notice ? (
-        <div className="rounded-2xl bg-accent/15 px-3 py-3 text-sm leading-6">
-          <p>{notice}</p>
-          <button type="button" className="mt-2 font-semibold text-primary underline" onClick={onOpenCatalog}>
-            Otevřít katalog
-          </button>
-        </div>
-      ) : null}
+      {notice ? <p className="rounded-2xl bg-surface px-3 py-3 text-sm leading-6 text-primary">{notice}</p> : null}
     </div>
   );
 }

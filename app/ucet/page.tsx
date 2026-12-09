@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 export default function AccountPage() {
   return (
     <div className="max-w-2xl">
-      <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-accent">
+        <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-cta">
         Klientská zóna
       </p>
       <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight">Můj účet</h1>
