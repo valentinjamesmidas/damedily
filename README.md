@@ -154,4 +154,4 @@ Náhled se nezapíná, dokud nebude oddělený worker. Po prvním nasazení by `
 
 ### Produkce
 
-Produkce nejde z pull requestu. Spouští se jen ručně: Actions → Produkce → Run workflow z `main`. Spuštění z jiné větve skončí chybou `Produkce jde nasadit jen z main`. Job má GitHub environment `production` (schvaluje Tomáš) a concurrency skupinu `production` (rozjetý běh se neruší). Sestaví Worker bez tokenu Cloudflare v prostředí buildu a nasadí ho přes `opennextjs-cloudflare deploy -- --secrets-file` s JSON souborem `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` a `XAI_API_KEY`. Environment může chtít schválení, pokud ho v GitHubu zapnete.
+Produkce nejde z pull requestu. Spouští se jen ručně: Actions → Produkce → Run workflow z `main`. Spuštění z jiné větve skončí chybou `Produkce jde nasadit jen z main`. Job má GitHub environment `production` a concurrency skupinu `production` (rozjetý běh se neruší). Sestaví Worker bez tokenu Cloudflare v prostředí buildu a nasadí ho přes `opennextjs-cloudflare deploy -- --secrets-file` s JSON souborem `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` a `XAI_API_KEY`.
