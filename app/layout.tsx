@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Source_Sans_3 } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -22,6 +22,10 @@ export const metadata: Metadata = {
     template: "%s · DámeDíly.cz",
   },
   description: "Autodíly s ruční kontrolou technika a písemnou zárukou.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1e293b",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
