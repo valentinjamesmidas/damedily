@@ -63,14 +63,16 @@ export async function runOemJob(job: OemJob, deps: OemWorkerDeps): Promise<OemJo
     return "unknown-source";
   }
 
-  let before: SourceHealth | undefined;
+  let before: SourceHealth;
   try {
     before = await source.health();
-    if (!before.ok) return "disabled";
-  } finally {
-    if (!before?.ok) {
-      await deps.cache.releaseLease(canonical.oem, canonical.source);
-    }
+  } catch (error) {
+    await deps.cache.releaseLease(canonical.oem, canonical.source);
+    throw error;
+  }
+  if (!before.ok) {
+    await deps.cache.releaseLease(canonical.oem, canonical.source);
+    return "disabled";
   }
 
   let result;
@@ -88,14 +90,16 @@ export async function runOemJob(job: OemJob, deps: OemWorkerDeps): Promise<OemJo
     return failureOf(result, attempt);
   }
 
-  let after: SourceHealth | undefined;
+  let after: SourceHealth;
   try {
     after = await source.health();
-    if (!after.ok) return "disabled";
-  } finally {
-    if (!after?.ok) {
-      await deps.cache.releaseLease(canonical.oem, canonical.source);
-    }
+  } catch (error) {
+    await deps.cache.releaseLease(canonical.oem, canonical.source);
+    throw error;
+  }
+  if (!after.ok) {
+    await deps.cache.releaseLease(canonical.oem, canonical.source);
+    return "disabled";
   }
 
   const fetchedAt = (deps.now ?? (() => new Date()))();
