@@ -28,6 +28,12 @@ npm run dev
 
 Aplikace běží na [http://127.0.0.1:3000](http://127.0.0.1:3000). Úvod čte veřejný sklad `public_inventory`. Administrace je na `/admin` a bez role admin se neotevře.
 
+## PWA
+
+Webový manifest je `app/manifest.ts` a Next.js ho vystaví na `/manifest.webmanifest`. `theme_color` je `#1e293b` (`--color-primary` v `app/globals.css`, stejná barva jako lišta) a `background_color` je `#f8fafc` (`--color-background`). Stejná barva lišty je `themeColor` ve `export const viewport` v `app/layout.tsx`.
+
+Ikony 192×192, 512×512 a maskable 512×512 (s odsazením do bezpečné zóny) jsou v `public/icons/`. Apple touch ikona 180×180 je `app/apple-icon.png`. Náhledy pro instalaci jsou `public/pwa/screenshot-wide.png` a `public/pwa/screenshot-narrow.png`. Znak „DD“ je zástupný: na `main` žádné logo není a soubory z nesloučeného PR #8 se sem neberou. Až se to PR sloučí, ikony nahradí logo z něj. Service worker tu není.
+
 Ukázkové položky (název začíná `[UKÁZKA]`) se vloží při `supabase start` / `supabase db reset` ze `supabase/seed.sql`. Stejný soubor znovu nahraje:
 
 ```bash
